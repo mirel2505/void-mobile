@@ -1,15 +1,12 @@
-package com.winlator.wowmobile;
+package com.winlator.voidmobile;
 
 import android.Manifest;
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.Handler;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
@@ -30,18 +27,18 @@ import com.winlator.xenvironment.RootFSInstaller;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.concurrent.Executors;
 
 /**
- * WoW Mobile home screen: select the game folder, provision it for
- * ConsolePortLK + touch controls, and play.
+ * Void Mobile home screen: select the Void Online client folder and play.
+ * The client folder is provided by the user (no game files ship with the app);
+ * the server address is inside the client itself, so there is nothing to
+ * configure beyond the folder.
  */
-public class WowMobileActivity extends AppCompatActivity {
-    public static final String PREF_GAME_FOLDER = "wow_game_folder";
+public class VoidMobileActivity extends AppCompatActivity {
+    public static final String PREF_GAME_FOLDER = "void_game_folder";
     private SharedPreferences preferences;
     private TextView tvStatus;
     private TextView tvFolder;
-    private TextView tvRealmlist;
     private Button btPlay;
     private final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
 
@@ -49,18 +46,16 @@ public class WowMobileActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         AppUtils.setActivityTheme(this);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.wow_main_activity);
+        setContentView(R.layout.void_main_activity);
 
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
 
-        tvStatus = findViewById(R.id.TVWowStatus);
-        tvFolder = findViewById(R.id.TVWowFolder);
-        tvRealmlist = findViewById(R.id.TVWowRealmlist);
+        tvStatus = findViewById(R.id.TVVoidStatus);
+        tvFolder = findViewById(R.id.TVVoidFolder);
         btPlay = findViewById(R.id.BTPlay);
 
         btPlay.setOnClickListener((v) -> onPlay());
         findViewById(R.id.BTSelectFolder).setOnClickListener((v) -> showFolderPicker());
-        findViewById(R.id.BTWowSettings).setOnClickListener((v) -> startActivity(new Intent(this, WowSettingsActivity.class)));
         findViewById(R.id.BTContainerSettings).setOnClickListener((v) -> startActivity(new Intent(this, ContainerSettingsActivity.class)));
         findViewById(R.id.BTAdvanced).setOnClickListener((v) -> startActivity(new Intent(this, MainActivity.class)));
 
@@ -92,17 +87,6 @@ public class WowMobileActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updateStatus();
-        // Pick up phase-B provisioning after the guided first login + logout
-        GameFolder gameFolder = getGameFolder();
-        if (gameFolder != null && gameFolder.isValid()) {
-            Executors.newSingleThreadExecutor().execute(() -> {
-                Provisioner provisioner = new Provisioner(this, gameFolder);
-                if (provisioner.getStatus() == Provisioner.Status.PENDING) {
-                    provisioner.provision();
-                    runOnUiThread(this::updateStatus);
-                }
-            });
-        }
     }
 
     public GameFolder getGameFolder() {
@@ -114,9 +98,8 @@ public class WowMobileActivity extends AppCompatActivity {
         GameFolder gameFolder = getGameFolder();
 
         if (gameFolder == null) {
-            tvFolder.setText(R.string.wow_no_folder_selected);
-            tvStatus.setText(R.string.wow_status_select_folder);
-            tvRealmlist.setText("");
+            tvFolder.setText(R.string.void_no_folder_selected);
+            tvStatus.setText(R.string.void_status_select_folder);
             btPlay.setEnabled(false);
             return;
         }
@@ -124,30 +107,13 @@ public class WowMobileActivity extends AppCompatActivity {
         tvFolder.setText(gameFolder.root.getPath());
 
         if (!gameFolder.isValid()) {
-            tvStatus.setText(R.string.wow_status_invalid_folder);
-            tvRealmlist.setText("");
+            tvStatus.setText(R.string.void_status_invalid_folder);
             btPlay.setEnabled(false);
             return;
         }
 
-        Provisioner provisioner = new Provisioner(this, gameFolder);
-        tvRealmlist.setText(getString(R.string.wow_realm_server)+": "+provisioner.getActiveRealmlist());
+        tvStatus.setText(R.string.void_status_ready);
         btPlay.setEnabled(true);
-
-        switch (provisioner.getStatus()) {
-            case PENDING:
-                tvStatus.setText(R.string.wow_status_pending);
-                break;
-            case WAITING_FIRST_LOGIN:
-                tvStatus.setText(R.string.wow_status_first_login);
-                break;
-            case READY:
-                tvStatus.setText(R.string.wow_status_ready);
-                break;
-            default:
-                tvStatus.setText(R.string.wow_status_invalid_folder);
-                break;
-        }
     }
 
     private void onPlay() {
@@ -157,30 +123,16 @@ public class WowMobileActivity extends AppCompatActivity {
             return;
         }
 
-        preloaderDialog.show(R.string.wow_preparing_game);
-        final Handler handler = new Handler();
-        Executors.newSingleThreadExecutor().execute(() -> {
-            Provisioner provisioner = new Provisioner(this, gameFolder);
-            boolean provisioned = provisioner.provision();
-
-            handler.post(() -> {
-                if (!provisioned) {
-                    preloaderDialog.close();
-                    AppUtils.showToast(this, R.string.wow_provision_failed);
-                    return;
-                }
-
-                WowContainerHelper helper = new WowContainerHelper(this);
-                helper.ensureContainerAsync(gameFolder, (container) -> {
-                    preloaderDialog.close();
-                    if (container == null) {
-                        AppUtils.showToast(this, R.string.wow_container_failed);
-                        return;
-                    }
-                    File shortcutFile = helper.ensureShortcut(container, gameFolder);
-                    startActivity(helper.createLaunchIntent(container, shortcutFile));
-                });
-            });
+        preloaderDialog.show(R.string.void_preparing_game);
+        VoidContainerHelper helper = new VoidContainerHelper(this);
+        helper.ensureContainerAsync(gameFolder, (container) -> {
+            preloaderDialog.close();
+            if (container == null) {
+                AppUtils.showToast(this, R.string.void_container_failed);
+                return;
+            }
+            File shortcutFile = helper.ensureShortcut(container, gameFolder);
+            startActivity(helper.createLaunchIntent(container, shortcutFile));
         });
     }
 
@@ -225,7 +177,7 @@ public class WowMobileActivity extends AppCompatActivity {
         builder.setView(listView);
 
         if (candidate.isValid()) {
-            builder.setPositiveButton(R.string.wow_use_this_folder, (d, w) -> {
+            builder.setPositiveButton(R.string.void_use_this_folder, (d, w) -> {
                 preferences.edit().putString(PREF_GAME_FOLDER, dir.getPath()).apply();
                 updateStatus();
             });

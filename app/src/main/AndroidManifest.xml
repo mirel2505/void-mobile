@@ -20,7 +20,7 @@
         android:allowAudioPlaybackCapture="true"
         android:label="@string/app_name">
 
-        <activity android:name="com.winlator.wowmobile.WowMobileActivity"
+        <activity android:name="com.winlator.voidmobile.VoidMobileActivity"
             android:theme="@style/AppThemeDark"
             android:exported="true"
             android:screenOrientation="sensor"
@@ -31,12 +31,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:name="com.winlator.wowmobile.WowSettingsActivity"
-            android:theme="@style/AppThemeDark"
-            android:exported="false"
-            android:screenOrientation="sensor" />
-
-        <activity android:name="com.winlator.wowmobile.ContainerSettingsActivity"
+        <activity android:name="com.winlator.voidmobile.ContainerSettingsActivity"
             android:theme="@style/AppThemeDark"
             android:exported="false"
             android:screenOrientation="sensor" />

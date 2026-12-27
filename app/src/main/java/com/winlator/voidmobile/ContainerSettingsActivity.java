@@ -1,4 +1,4 @@
-package com.winlator.wowmobile;
+package com.winlator.voidmobile;
 
 import android.os.Bundle;
 
@@ -10,19 +10,19 @@ import com.winlator.container.Container;
 import com.winlator.core.AppUtils;
 
 /**
- * Hosts Winlator's container editor for the single WoW container.
+ * Hosts Winlator's container editor for the single Void container.
  */
 public class ContainerSettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         AppUtils.setActivityTheme(this);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.wow_fragment_activity);
+        setContentView(R.layout.void_fragment_activity);
         setSupportActionBar(findViewById(R.id.Toolbar));
 
-        Container container = new WowContainerHelper(this).getContainer();
+        Container container = new VoidContainerHelper(this).getContainer();
         if (container == null) {
-            AppUtils.showToast(this, R.string.wow_container_not_created_yet);
+            AppUtils.showToast(this, R.string.void_container_not_created_yet);
             finish();
             return;
         }

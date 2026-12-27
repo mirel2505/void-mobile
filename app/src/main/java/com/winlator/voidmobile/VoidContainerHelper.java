@@ -1,4 +1,4 @@
-package com.winlator.wowmobile;
+package com.winlator.voidmobile;
 
 import android.content.Context;
 import android.content.Intent;
@@ -7,7 +7,6 @@ import com.winlator.XServerDisplayActivity;
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
 import com.winlator.container.GraphicsDrivers;
-import com.winlator.core.AppUtils;
 import com.winlator.core.Callback;
 import com.winlator.core.FileUtils;
 import com.winlator.core.StringUtils;
@@ -21,20 +20,24 @@ import org.json.JSONObject;
 import java.io.File;
 
 /**
- * Manages the single Winlator container used to run WoW, plus the launch shortcut
- * that ties the container, the game exe and the touch controls profile together.
+ * Manages the single Winlator container used to run Void Online, plus the
+ * launch shortcut that ties the container, the game exe and the touch
+ * controls profile together.
+ *
+ * Container defaults are tuned for the classic Silkroad client on
+ * Mali-class phones: 1280x720, Vortek (Vulkan) graphics driver, DXVK.
  */
-public class WowContainerHelper {
-    public static final String CONTAINER_NAME = "WoW";
-    public static final String SHORTCUT_NAME = "World of Warcraft";
-    public static final String CONTROLS_PROFILE_NAME = "WoW ConsolePortLK";
+public class VoidContainerHelper {
+    public static final String CONTAINER_NAME = "Void";
+    public static final String SHORTCUT_NAME = "Void Online";
+    public static final String CONTROLS_PROFILE_NAME = "Void Silkroad";
     public static final String GAME_DRIVE_LETTER = "F";
-    public static final String DEFAULT_SCREEN_SIZE = "960x432";
+    public static final String DEFAULT_SCREEN_SIZE = "1280x720";
 
     private final Context context;
     private final ContainerManager manager;
 
-    public WowContainerHelper(Context context) {
+    public VoidContainerHelper(Context context) {
         this.context = context;
         this.manager = new ContainerManager(context);
     }
@@ -46,7 +49,7 @@ public class WowContainerHelper {
         return null;
     }
 
-    /** Creates the WoW container with tuned defaults if it does not exist yet. */
+    /** Creates the Void container with tuned defaults if it does not exist yet. */
     public void ensureContainerAsync(GameFolder gameFolder, Callback<Container> callback) {
         Container existing = getContainer();
         if (existing != null) {
@@ -60,7 +63,7 @@ public class WowContainerHelper {
             data.put("name", CONTAINER_NAME);
             data.put("screenSize", DEFAULT_SCREEN_SIZE);
             data.put("envVars", Container.DEFAULT_ENV_VARS);
-            data.put("graphicsDriver", GraphicsDrivers.getDefaultDriver(context));
+            data.put("graphicsDriver", GraphicsDrivers.VORTEK+","+GraphicsDrivers.DEFAULT_OPENGL_DRIVER);
             data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
             data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
             data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
@@ -102,14 +105,14 @@ public class WowContainerHelper {
         if (!desktopDir.isDirectory()) desktopDir.mkdirs();
 
         File shortcutFile = new File(desktopDir, SHORTCUT_NAME+".desktop");
-        String dosPath = WineUtils.unixToDOSPath(gameFolder.getWowExe().getPath(), container);
+        String dosPath = WineUtils.unixToDOSPath(gameFolder.getStartExe().getPath(), container);
 
         // Shortcut.unescapeDOSPath applies its unescape pass twice, so the stored
         // Exec path needs two rounds of escaping to survive parsing.
         String content = "[Desktop Entry]\n" +
             "Name="+SHORTCUT_NAME+"\n" +
             "Exec=wine "+StringUtils.escapeDOSPath(StringUtils.escapeDOSPath(dosPath))+"\n" +
-            "StartupWMClass=wow.exe\n" +
+            "StartupWMClass=silkroadlauncher.exe\n" +
             "\n[Extra Data]\n";
 
         int profileId = getControlsProfileId();
